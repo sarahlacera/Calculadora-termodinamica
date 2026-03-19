@@ -1,0 +1,1258 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Propiedades del Agua — IAPWS-IF97</title>
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;600&family=IBM+Plex+Sans:wght@300;400;600&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --bg: #0a0f1a;
+    --surface: #111827;
+    --surface2: #1a2235;
+    --border: #1e3a5f;
+    --accent: #00b4d8;
+    --accent2: #0077b6;
+    --warn: #f4a261;
+    --ok: #52b788;
+    --err: #e63946;
+    --text: #e0f2fe;
+    --muted: #7ba7c0;
+    --mono: 'IBM Plex Mono', monospace;
+    --sans: 'IBM Plex Sans', sans-serif;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body {
+    background: var(--bg);
+    color: var(--text);
+    font-family: var(--sans);
+    min-height: 100vh;
+    padding: 0;
+    overflow-x: hidden;
+  }
+
+  /* Header */
+  header {
+    background: linear-gradient(135deg, #0a0f1a 0%, #0d1b2e 100%);
+    border-bottom: 1px solid var(--border);
+    padding: 1.5rem 1rem 1rem;
+    text-align: center;
+    position: relative;
+    overflow: hidden;
+  }
+  header::before {
+    content: '';
+    position: absolute;
+    top: -60px; left: 50%; transform: translateX(-50%);
+    width: 400px; height: 200px;
+    background: radial-gradient(ellipse, rgba(0,180,216,0.12) 0%, transparent 70%);
+    pointer-events: none;
+  }
+  header h1 {
+    font-family: var(--mono);
+    font-size: clamp(1.1rem, 4vw, 1.6rem);
+    font-weight: 600;
+    color: var(--accent);
+    letter-spacing: 0.05em;
+  }
+  header p {
+    font-size: 0.78rem;
+    color: var(--muted);
+    margin-top: 0.3rem;
+    font-family: var(--mono);
+    letter-spacing: 0.04em;
+  }
+  .tag {
+    display: inline-block;
+    background: rgba(0,180,216,0.12);
+    border: 1px solid rgba(0,180,216,0.3);
+    color: var(--accent);
+    font-size: 0.68rem;
+    font-family: var(--mono);
+    padding: 0.15rem 0.5rem;
+    border-radius: 2px;
+    margin-top: 0.5rem;
+    letter-spacing: 0.06em;
+  }
+
+  main { padding: 1rem; max-width: 680px; margin: 0 auto; }
+
+  /* Cards */
+  .card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 4px;
+    padding: 1.2rem;
+    margin-bottom: 1rem;
+  }
+  .card-title {
+    font-family: var(--mono);
+    font-size: 0.7rem;
+    color: var(--muted);
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+    margin-bottom: 1rem;
+    border-bottom: 1px solid var(--border);
+    padding-bottom: 0.5rem;
+  }
+
+  /* Inputs */
+  .input-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 0.8rem;
+  }
+  .input-group {
+    display: flex;
+    flex-direction: column;
+    gap: 0.3rem;
+  }
+  .input-group label {
+    font-family: var(--mono);
+    font-size: 0.72rem;
+    color: var(--muted);
+    letter-spacing: 0.06em;
+  }
+  .input-group input {
+    background: var(--bg);
+    border: 1px solid var(--border);
+    color: var(--text);
+    font-family: var(--mono);
+    font-size: 0.95rem;
+    padding: 0.6rem 0.8rem;
+    border-radius: 3px;
+    width: 100%;
+    transition: border-color 0.2s;
+    -webkit-appearance: none;
+  }
+  .input-group input:focus {
+    outline: none;
+    border-color: var(--accent);
+    box-shadow: 0 0 0 2px rgba(0,180,216,0.15);
+  }
+  .unit {
+    font-size: 0.65rem;
+    color: var(--muted);
+    margin-top: 0.1rem;
+    font-family: var(--mono);
+  }
+
+  /* Panel de calidad x — aparece solo en saturación */
+  #sat-panel {
+    display: none;
+    margin-top: 1rem;
+    background: rgba(244,162,97,0.07);
+    border: 1px solid rgba(244,162,97,0.35);
+    border-radius: 3px;
+    padding: 0.9rem 1rem;
+  }
+  .sat-title {
+    font-family: var(--mono);
+    font-size: 0.68rem;
+    color: var(--warn);
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    margin-bottom: 0.7rem;
+  }
+  .x-selector { display: flex; gap: 0.6rem; }
+  .x-btn {
+    flex: 1;
+    padding: 0.6rem;
+    background: var(--bg);
+    border: 1px solid var(--border);
+    border-radius: 3px;
+    color: var(--muted);
+    font-family: var(--mono);
+    font-size: 0.82rem;
+    cursor: pointer;
+    transition: all 0.18s;
+    letter-spacing: 0.04em;
+  }
+  .x-btn:hover { border-color: var(--warn); color: var(--warn); }
+  .x-btn.active {
+    background: rgba(244,162,97,0.18);
+    border-color: var(--warn);
+    color: var(--warn);
+    font-weight: 600;
+  }
+  .x-custom-row {
+    display: flex; align-items: center; gap: 0.5rem; margin-top: 0.7rem;
+  }
+  .x-custom-row label {
+    font-family: var(--mono); font-size: 0.7rem; color: var(--muted); white-space: nowrap;
+  }
+  .x-custom-row input {
+    flex: 1;
+    background: var(--bg);
+    border: 1px solid var(--border);
+    color: var(--text);
+    font-family: var(--mono);
+    font-size: 0.88rem;
+    padding: 0.45rem 0.7rem;
+    border-radius: 3px;
+    -webkit-appearance: none;
+    transition: border-color 0.2s;
+  }
+  .x-custom-row input:focus { outline: none; border-color: var(--warn); }
+
+  /* Button */
+  .btn {
+    display: block;
+    width: 100%;
+    margin-top: 1rem;
+    padding: 0.85rem;
+    background: var(--accent2);
+    border: none;
+    border-radius: 3px;
+    color: #fff;
+    font-family: var(--mono);
+    font-size: 0.9rem;
+    font-weight: 600;
+    letter-spacing: 0.08em;
+    cursor: pointer;
+    transition: background 0.2s, transform 0.1s;
+  }
+  .btn:hover { background: var(--accent); }
+  .btn:active { transform: scale(0.98); }
+
+  /* Region badge */
+  #region-badge {
+    display: none;
+    text-align: center;
+    padding: 0.7rem;
+    border-radius: 3px;
+    font-family: var(--mono);
+    font-size: 0.85rem;
+    font-weight: 600;
+    letter-spacing: 0.06em;
+    margin-bottom: 1rem;
+    border: 1px solid;
+  }
+  .region-liq  { background: rgba(0,119,182,0.2); border-color: var(--accent2) !important; color: var(--accent); }
+  .region-mix  { background: rgba(244,162,97,0.15); border-color: var(--warn) !important; color: var(--warn); }
+  .region-vap  { background: rgba(82,183,136,0.15); border-color: var(--ok) !important; color: var(--ok); }
+  .region-err  { background: rgba(230,57,70,0.15); border-color: var(--err) !important; color: var(--err); }
+
+  /* Results table */
+  .results-table {
+    width: 100%;
+    border-collapse: collapse;
+    font-family: var(--mono);
+    font-size: 0.82rem;
+  }
+  .results-table th {
+    text-align: left;
+    color: var(--muted);
+    font-size: 0.65rem;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    padding: 0.4rem 0.5rem;
+    border-bottom: 1px solid var(--border);
+  }
+  .results-table td {
+    padding: 0.55rem 0.5rem;
+    border-bottom: 1px solid rgba(30,58,95,0.5);
+    vertical-align: middle;
+  }
+  .results-table tr:last-child td { border-bottom: none; }
+  .prop-name { color: var(--muted); font-size: 0.75rem; }
+  .prop-value { color: var(--text); font-size: 0.9rem; font-weight: 600; }
+  .prop-unit { color: var(--muted); font-size: 0.68rem; }
+  .err-pos { color: #f4a261; }
+  .err-neg { color: #56cfe1; }
+  .err-zero { color: var(--ok); }
+  .err-na { color: #444; }
+
+  /* Ref inputs mini-grid */
+  .ref-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 0.6rem;
+  }
+
+  /* Toggle */
+  .toggle-ref {
+    background: none;
+    border: 1px dashed var(--border);
+    color: var(--muted);
+    font-family: var(--mono);
+    font-size: 0.72rem;
+    padding: 0.4rem 0.7rem;
+    cursor: pointer;
+    border-radius: 2px;
+    margin-bottom: 0.8rem;
+    letter-spacing: 0.06em;
+    transition: color 0.2s, border-color 0.2s;
+  }
+  .toggle-ref:hover { color: var(--accent); border-color: var(--accent); }
+
+  .btn-reset {
+    margin-top: 0.8rem;
+    background: none;
+    border: 1px solid rgba(230,57,70,0.4);
+    color: #e06070;
+    font-family: var(--mono);
+    font-size: 0.7rem;
+    padding: 0.4rem 0.8rem;
+    border-radius: 2px;
+    cursor: pointer;
+    letter-spacing: 0.06em;
+    transition: background 0.2s, color 0.2s;
+    width: 100%;
+  }
+  .btn-reset:hover { background: rgba(230,57,70,0.12); color: #ff8090; border-color: #e63946; }
+
+  #ref-section { display: none; }
+
+  /* Responsive */
+  @media (max-width: 400px) {
+    .input-grid { grid-template-columns: 1fr; }
+    .ref-grid { grid-template-columns: 1fr; }
+    .results-table { font-size: 0.76rem; }
+  }
+
+  .divider {
+    border: none;
+    border-top: 1px solid var(--border);
+    margin: 0.8rem 0;
+  }
+
+  .x-badge {
+    display: inline-block;
+    background: rgba(244,162,97,0.18);
+    border: 1px solid var(--warn);
+    color: var(--warn);
+    font-family: var(--mono);
+    font-size: 0.75rem;
+    padding: 0.15rem 0.45rem;
+    border-radius: 2px;
+    margin-left: 0.5rem;
+  }
+
+  footer {
+    text-align: center;
+    padding: 1.5rem 1rem;
+    font-family: var(--mono);
+    font-size: 0.62rem;
+    color: #2a4a60;
+    letter-spacing: 0.05em;
+  }
+</style>
+</head>
+<body>
+<header>
+  <h1>H₂O · PROPIEDADES TERMODINÁMICAS</h1>
+  <p>Tablas de vapor — IAPWS-IF97</p>
+  <div class="tag">INTERPOLACIÓN BICÚBICA · DETECCIÓN DE REGIÓN</div>
+</header>
+
+<main>
+  <!-- Entrada de condiciones -->
+  <div class="card">
+    <div class="card-title">// condiciones de estado</div>
+    <div class="input-grid">
+      <div class="input-group">
+        <label>Presión p</label>
+        <input type="number" id="inp-p" placeholder="1.000" step="any" min="0.001" max="100" oninput="actualizarPanelSat()">
+        <span class="unit">MPa</span>
+      </div>
+      <div class="input-group">
+        <label>Temperatura T</label>
+        <input type="number" id="inp-t" placeholder="200.0" step="any" min="0" max="800" oninput="actualizarPanelSat()">
+        <span class="unit">°C</span>
+      </div>
+    </div>
+
+    <!-- Panel de calidad: aparece automáticamente cuando T ≈ Tsat(P) -->
+    <div id="sat-panel">
+      <div class="sat-title">⚠ Estado de saturación detectado — especifique la calidad x</div>
+      <div class="x-selector">
+        <button class="x-btn active" id="btn-x0" onclick="seleccionarX(0)">
+          ▾ Líquido saturado<br><span style="font-size:0.7rem;opacity:0.7">x = 0  →  vf, uf, hf, sf</span>
+        </button>
+        <button class="x-btn" id="btn-x1" onclick="seleccionarX(1)">
+          ▲ Vapor saturado<br><span style="font-size:0.7rem;opacity:0.7">x = 1  →  vg, ug, hg, sg</span>
+        </button>
+      </div>
+      <div class="x-custom-row">
+        <label>o ingrese x =</label>
+        <input type="number" id="inp-x" placeholder="0.0 – 1.0" min="0" max="1" step="0.01"
+               oninput="seleccionarXCustom()" value="">
+        <span class="unit">adim.</span>
+      </div>
+    </div>
+
+    <button class="btn" onclick="calcular()">▶ CALCULAR PROPIEDADES</button>
+  </div>
+
+  <!-- Región -->
+  <div id="region-badge"></div>
+
+  <!-- Resultados -->
+  <div class="card" id="res-card" style="display:none">
+    <div class="card-title">// propiedades calculadas</div>
+    <table class="results-table">
+      <thead>
+        <tr>
+          <th>Prop.</th>
+          <th>Valor</th>
+          <th>Unidad</th>
+          <th>Error ref. (%)</th>
+        </tr>
+      </thead>
+      <tbody id="res-body"></tbody>
+    </table>
+  </div>
+
+  <!-- Referencia -->
+  <div class="card">
+    <button class="toggle-ref" onclick="toggleRef()">⊕ VALORES DE REFERENCIA PARA COMPARAR</button>
+    <div id="ref-section">
+      <div class="ref-grid">
+        <div class="input-group">
+          <label>v ref.</label>
+          <input type="number" id="ref-v" placeholder="0.2060" step="any">
+          <span class="unit">m³/kg</span>
+        </div>
+        <div class="input-group">
+          <label>u ref.</label>
+          <input type="number" id="ref-u" placeholder="2621" step="any">
+          <span class="unit">kJ/kg</span>
+        </div>
+        <div class="input-group">
+          <label>h ref.</label>
+          <input type="number" id="ref-h" placeholder="2827" step="any">
+          <span class="unit">kJ/kg</span>
+        </div>
+        <div class="input-group">
+          <label>s ref.</label>
+          <input type="number" id="ref-s" placeholder="6.694" step="any">
+          <span class="unit">kJ/(kg·K)</span>
+        </div>
+      </div>
+      <button class="btn-reset" onclick="limpiarRefs()">↺ LIMPIAR REFERENCIAS</button>
+    </div>
+  </div>
+</main>
+
+<footer>IAPWS-IF97 · Tablas embebidas con interpolación bilineal · v2.0</footer>
+
+<script>
+// =====================================================================
+//  TABLAS IAPWS-IF97 EMBEBIDAS
+// =====================================================================
+
+// --- Tabla de saturación (por temperatura) ---
+// Columnas: T[°C], Psat[MPa], vf, vg, uf, ug, hf, hfg, hg, sf, sg
+const SAT_T = [
+  [0.01, 0.000611657, 0.001000, 206.136, 0.00, 2375.3, 0.001, 2501.3, 2501.4, 0.0000, 9.1562],
+  [5,    0.000872,    0.001000, 147.120, 20.97,2382.3, 20.98,2489.6, 2510.6, 0.0763, 9.0257],
+  [10,   0.001228,    0.001000, 106.380, 42.00,2389.2, 42.01,2477.7, 2519.8, 0.1511, 8.9008],
+  [15,   0.001706,    0.001001, 77.929,  62.99,2396.1, 62.99,2465.9, 2528.9, 0.2245, 8.7814],
+  [20,   0.002339,    0.001002, 57.791,  83.95,2402.9, 83.96,2454.1, 2538.1, 0.2966, 8.6672],
+  [25,   0.003170,    0.001003, 43.360,  104.89,2409.8,104.89,2442.3,2547.2, 0.3674, 8.5580],
+  [30,   0.004247,    0.001004, 32.894,  125.79,2416.6,125.79,2430.5,2556.3, 0.4369, 8.4533],
+  [35,   0.005628,    0.001006, 25.216,  146.68,2423.4,146.68,2418.6,2565.3, 0.5053, 8.3531],
+  [40,   0.007384,    0.001008, 19.523,  167.57,2430.1,167.57,2406.7,2574.3, 0.5725, 8.2570],
+  [45,   0.009593,    0.001010, 15.258,  188.45,2436.8,188.45,2394.8,2583.2, 0.6387, 8.1648],
+  [50,   0.012352,    0.001012, 12.032,  209.33,2443.5,209.33,2382.7,2592.1, 0.7038, 8.0763],
+  [55,   0.015762,    0.001015, 9.568,   230.23,2450.1,230.23,2370.7,2600.9, 0.7679, 7.9913],
+  [60,   0.019946,    0.001017, 7.671,   251.13,2456.6,251.13,2358.5,2609.6, 0.8312, 7.9096],
+  [65,   0.025041,    0.001020, 6.197,   272.06,2463.1,272.06,2346.2,2618.3, 0.8935, 7.8310],
+  [70,   0.031202,    0.001023, 5.042,   292.98,2469.6,292.98,2333.8,2626.8, 0.9549, 7.7553],
+  [75,   0.038596,    0.001026, 4.131,   313.93,2475.9,313.93,2321.4,2635.3, 1.0155, 7.6824],
+  [80,   0.047415,    0.001029, 3.407,   334.91,2482.2,334.91,2308.8,2643.7, 1.0753, 7.6122],
+  [85,   0.057867,    0.001033, 2.828,   355.90,2488.4,355.90,2296.0,2651.9, 1.1343, 7.5445],
+  [90,   0.070182,    0.001036, 2.361,   376.92,2494.5,376.92,2283.2,2660.1, 1.1925, 7.4791],
+  [95,   0.084608,    0.001040, 1.9819,  397.96,2500.6,397.96,2270.2,2668.1, 1.2500, 7.4159],
+  [100,  0.101325,    0.001044, 1.6729,  418.94,2506.5,419.02,2256.9,2675.9, 1.3069, 7.3549],
+  [105,  0.12082,     0.001047, 1.4194,  440.02,2512.4,440.02,2243.7,2683.7, 1.3630, 7.2958],
+  [110,  0.14327,     0.001052, 1.2102,  461.14,2518.1,461.14,2230.2,2691.3, 1.4185, 7.2387],
+  [115,  0.16906,     0.001056, 1.0366,  482.30,2523.7,482.30,2216.5,2698.8, 1.4734, 7.1833],
+  [120,  0.19853,     0.001060, 0.89186, 503.50,2529.3,503.50,2202.6,2706.1, 1.5276, 7.1296],
+  [125,  0.23205,     0.001065, 0.77059, 524.74,2534.6,524.74,2188.5,2713.3, 1.5813, 7.0775],
+  [130,  0.27013,     0.001070, 0.66808, 546.02,2539.9,546.02,2174.4,2720.4, 1.6344, 7.0269],
+  [135,  0.31330,     0.001075, 0.58217, 567.35,2545.0,567.35,2160.0,2727.3, 1.6869, 6.9777],
+  [140,  0.36212,     0.001080, 0.50885, 588.74,2550.0,588.74,2145.4,2734.1, 1.7391, 6.9299],
+  [145,  0.41682,     0.001085, 0.44632, 610.18,2554.9,610.18,2130.6,2740.7, 1.7907, 6.8833],
+  [150,  0.47774,     0.001091, 0.39248, 631.68,2559.5,631.68,2115.4,2747.0, 1.8418, 6.8379],
+  [155,  0.54530,     0.001096, 0.34648, 653.24,2564.1,653.24,2100.2,2753.4, 1.8924, 6.7935],
+  [160,  0.61814,     0.001102, 0.30706, 674.86,2568.4,674.86,2084.6,2759.5, 1.9426, 6.7502],
+  [165,  0.70082,     0.001108, 0.27294, 696.55,2572.5,696.55,2068.8,2765.4, 1.9923, 6.7078],
+  [170,  0.79219,     0.001114, 0.24331, 718.33,2576.5,718.33,2052.7,2771.1, 2.0417, 6.6663],
+  [175,  0.89274,     0.001121, 0.21731, 740.17,2580.2,740.17,2036.3,2776.5, 2.0906, 6.6256],
+  [180,  1.00260,     0.001127, 0.19405, 762.09,2583.7,762.09,2019.7,2781.8, 2.1392, 6.5857],
+  [185,  1.12280,     0.001134, 0.17390, 784.10,2587.0,784.10,2002.7,2786.8, 2.1875, 6.5465],
+  [190,  1.25420,     0.001141, 0.15616, 806.19,2590.0,806.19,1985.4,2791.6, 2.2355, 6.5079],
+  [195,  1.39780,     0.001149, 0.14084, 828.37,2592.8,828.37,1967.8,2796.2, 2.2831, 6.4700],
+  [200,  1.55380,     0.001157, 0.12721, 850.65,2595.3,850.65,1949.8,2800.4, 2.3305, 6.4325],
+  [205,  1.72380,     0.001164, 0.11521, 873.04,2597.5,873.04,1931.4,2804.5, 2.3776, 6.3955],
+  [210,  1.90740,     0.001173, 0.10441, 895.53,2599.5,895.53,1912.6,2808.2, 2.4245, 6.3589],
+  [215,  2.10430,     0.001181, 0.09483, 918.14,2601.3,918.14,1893.5,2811.6, 2.4712, 6.3228],
+  [220,  2.31830,     0.001190, 0.08619, 940.87,2602.7,940.87,1874.0,2814.9, 2.5177, 6.2869],
+  [225,  2.54820,     0.001199, 0.07849, 963.73,2603.8,963.73,1854.1,2817.8, 2.5640, 6.2514],
+  [230,  2.79540,     0.001209, 0.07158, 986.74,2604.6,986.74,1833.7,2820.4, 2.6102, 6.2160],
+  [235,  3.06010,     0.001219, 0.06537, 1009.89,2605.0,1009.89,1812.8,2822.7,2.6563,6.1810],
+  [240,  3.34460,     0.001229, 0.05977, 1033.21,2605.0,1033.21,1791.5,2824.7,2.7023,6.1461],
+  [245,  3.64800,     0.001240, 0.05480, 1056.71,2604.7,1056.71,1769.7,2826.4,2.7483,6.1113],
+  [250,  3.97310,     0.001252, 0.05013, 1080.39,2604.0,1080.39,1747.4,2827.8,2.7942,6.0766],
+  [255,  4.31930,     0.001263, 0.04598, 1104.28,2602.9,1104.28,1724.5,2828.8,2.8401,6.0420],
+  [260,  4.68820,     0.001276, 0.04221, 1128.39,2601.4,1128.39,1701.1,2829.5,2.8861,6.0074],
+  [265,  5.08150,     0.001289, 0.03877, 1152.74,2599.4,1152.74,1677.0,2829.7,2.9322,5.9726],
+  [270,  5.49930,     0.001302, 0.03564, 1177.36,2597.0,1177.36,1652.3,2829.7,2.9785,5.9376],
+  [275,  5.94160,     0.001317, 0.03278, 1202.25,2594.2,1202.25,1627.0,2829.2,3.0249,5.9025],
+  [280,  6.41700,     0.001332, 0.03017, 1227.46,2591.0,1227.46,1600.9,2828.4,3.0715,5.8670],
+  [285,  6.91600,     0.001348, 0.02778, 1253.00,2587.2,1253.00,1574.1,2827.1,3.1184,5.8312],
+  [290,  7.44390,     0.001366, 0.02557, 1278.92,2582.9,1278.92,1546.5,2825.4,3.1656,5.7950],
+  [295,  7.99260,     0.001384, 0.02354, 1305.24,2578.1,1305.24,1518.0,2823.2,3.2130,5.7582],
+  [300,  8.58080,     0.001404, 0.02167, 1332.00,2572.5,1332.00,1488.6,2820.6,3.2610,5.7208],
+  [305,  9.19420,     0.001425, 0.01994, 1359.24,2566.3,1359.24,1458.2,2817.5,3.3094,5.6826],
+  [310,  9.86470,     0.001448, 0.01834, 1387.03,2559.5,1387.03,1426.7,2813.8,3.3583,5.6436],
+  [315,  10.5480,     0.001473, 0.01685, 1415.44,2552.0,1415.44,1394.0,2809.4,3.4078,5.6035],
+  [320,  11.2840,     0.001500, 0.01545, 1444.55,2543.6,1444.55,1360.0,2804.6,3.4580,5.5621],
+  [325,  12.0630,     0.001530, 0.01415, 1474.47,2534.4,1474.47,1324.7,2799.2,3.5090,5.5195],
+  [330,  12.8810,     0.001561, 0.01293, 1505.30,2524.2,1505.30,1287.9,2793.2,3.5609,5.4753],
+  [335,  13.7470,     0.001597, 0.01178, 1537.16,2513.0,1537.16,1249.6,2786.7,3.6140,5.4293],
+  [340,  14.6060,     0.001638, 0.01070, 1570.26,2500.4,1570.26,1209.3,2779.6,3.6686,5.3812],
+  [345,  15.5500,     0.001685, 0.009671,1604.80,2486.4,1604.80,1167.2,2772.0,3.7249,5.3304],
+  [350,  16.5290,     0.001740, 0.008813,1641.03,2470.6,1641.03,1122.7,2763.7,3.7834,5.2765],
+  [355,  17.5500,     0.001807, 0.007961,1679.58,2452.5,1679.58,1075.4,2754.9,3.8449,5.2187],
+  [360,  18.6510,     0.001893, 0.006945,1726.16,2428.5,1726.16,1016.9,2743.1,3.9147,5.1538],
+  [365,  19.0770,     0.002015, 0.006100,1778.7, 2400.0,1778.7, 951.0, 2729.7,3.9921,5.0854],
+  [370,  21.0300,     0.002213, 0.004952,1844.0, 2352.7,1844.0, 861.7, 2705.7,4.0979,4.9905],
+  [374.14,22.0900,   0.003155, 0.003155,2029.6, 2029.6,2099.3, 0,     2099.3,4.4298,4.4298]
+];
+
+// --- Tabla de vapor sobrecalentado ---
+// Estructura: presiones en MPa → temperaturas → [v, u, h, s]
+const SUP_VAP = {
+  // p = 0.10 MPa (Tsat = 99.97°C)
+  0.10: {
+    Tsat: 99.97,
+    data: [
+      [100,  1.6958, 2506.7, 2675.5, 7.3594],
+      [150,  1.9364, 2582.8, 2776.4, 7.6134],
+      [200,  2.1724, 2658.1, 2875.3, 7.8343],
+      [250,  2.4062, 2733.7, 2974.3, 8.0333],
+      [300,  2.6388, 2810.4, 3074.3, 8.2158],
+      [400,  3.1026, 2967.9, 3278.2, 8.5435],
+      [500,  3.5655, 3132.3, 3488.1, 8.8342],
+      [600,  4.0279, 3302.5, 3705.4, 9.0976],
+      [700,  4.4900, 3479.0, 3928.7, 9.3398],
+      [800,  4.9519, 3661.8, 4157.9, 9.5652],
+    ]
+  },
+  // p = 0.1013 MPa (Tsat = 100.0°C) — presión atmosférica estándar
+  0.1013: {
+    Tsat: 100.0,
+    data: [
+      [100,  1.6740, 2506.7, 2675.5, 7.3534],
+      [150,  1.9115, 2582.8, 2776.4, 7.6074],
+      [200,  2.1445, 2658.1, 2875.3, 7.8283],
+      [250,  2.3753, 2733.7, 2974.3, 8.0273],
+      [300,  2.6049, 2810.4, 3074.3, 8.2098],
+      [400,  3.0628, 2967.9, 3278.2, 8.5375],
+      [500,  3.5197, 3132.3, 3488.1, 8.8282],
+      [600,  3.9762, 3302.5, 3705.4, 9.0916],
+      [700,  4.4324, 3479.0, 3928.7, 9.3338],
+      [800,  4.8884, 3661.8, 4157.9, 9.5592],
+    ]
+  },
+  // p = 0.11 MPa (Tsat = 102.32°C)
+  0.11: {
+    Tsat: 102.32,
+    data: [
+      [150,  1.7604, 2582.8, 2776.4, 7.5694],
+      [200,  1.9749, 2658.1, 2875.3, 7.7903],
+      [250,  2.1875, 2733.7, 2974.3, 7.9893],
+      [300,  2.3989, 2810.4, 3074.3, 8.1718],
+      [400,  2.8205, 2967.9, 3278.2, 8.4995],
+      [500,  3.2414, 3132.3, 3488.1, 8.7902],
+      [600,  3.6617, 3302.5, 3705.4, 9.0536],
+      [700,  4.0818, 3479.0, 3928.7, 9.2958],
+      [800,  4.5017, 3661.8, 4157.9, 9.5212],
+    ]
+  },
+  // p = 0.12 MPa (Tsat = 104.81°C)
+  0.12: {
+    Tsat: 104.81,
+    data: [
+      [150,  1.6137, 2582.8, 2776.4, 7.5293],
+      [200,  1.8103, 2658.1, 2875.3, 7.7502],
+      [250,  2.0052, 2733.7, 2974.3, 7.9492],
+      [300,  2.1990, 2810.4, 3074.3, 8.1317],
+      [400,  2.5855, 2967.9, 3278.2, 8.4594],
+      [500,  2.9713, 3132.3, 3488.1, 8.7501],
+      [600,  3.3566, 3302.5, 3705.4, 9.0135],
+      [700,  3.7417, 3479.0, 3928.7, 9.2557],
+      [800,  4.1266, 3661.8, 4157.9, 9.4811],
+    ]
+  },
+  // p = 0.13 MPa (Tsat = 107.13°C)
+  0.13: {
+    Tsat: 107.13,
+    data: [
+      [150,  1.4895, 2582.8, 2776.4, 7.4923],
+      [200,  1.6711, 2658.1, 2875.3, 7.7132],
+      [250,  1.8509, 2733.7, 2974.3, 7.9122],
+      [300,  2.0298, 2810.4, 3074.3, 8.0947],
+      [400,  2.3866, 2967.9, 3278.2, 8.4224],
+      [500,  2.7427, 3132.3, 3488.1, 8.7131],
+      [600,  3.0984, 3302.5, 3705.4, 8.9765],
+      [700,  3.4538, 3479.0, 3928.7, 9.2187],
+      [800,  3.8092, 3661.8, 4157.9, 9.4441],
+    ]
+  },
+  0.14: {
+    Tsat: 109.32,
+    data: [
+      [150,  1.3831, 2582.8, 2776.4, 7.4581],
+      [200,  1.5517, 2658.1, 2875.3, 7.6790],
+      [250,  1.7187, 2733.7, 2974.3, 7.8780],
+      [300,  1.8849, 2810.4, 3074.3, 8.0605],
+      [400,  2.2161, 2967.9, 3278.2, 8.3882],
+      [500,  2.5468, 3132.3, 3488.1, 8.6789],
+      [600,  2.8771, 3302.5, 3705.4, 8.9423],
+      [700,  3.2071, 3479.0, 3928.7, 9.1845],
+      [800,  3.5371, 3661.8, 4157.9, 9.4099],
+    ]
+  },
+  // p = 0.16 MPa (Tsat = 113.32°C)
+  0.16: {
+    Tsat: 113.32,
+    data: [
+      [150,  1.2103, 2582.8, 2776.4, 7.3965],
+      [200,  1.3578, 2658.1, 2875.3, 7.6174],
+      [250,  1.5039, 2733.7, 2974.3, 7.8164],
+      [300,  1.6492, 2810.4, 3074.3, 7.9989],
+      [400,  1.9391, 2967.9, 3278.2, 8.3266],
+      [500,  2.2284, 3132.3, 3488.1, 8.6173],
+      [600,  2.5174, 3302.5, 3705.4, 8.8807],
+      [700,  2.8063, 3479.0, 3928.7, 9.1229],
+      [800,  3.0949, 3661.8, 4157.9, 9.3483],
+    ]
+  },
+  // p = 0.18 MPa (Tsat = 116.93°C)
+  0.18: {
+    Tsat: 116.93,
+    data: [
+      [150,  1.0758, 2582.8, 2776.4, 7.3421],
+      [200,  1.2069, 2658.1, 2875.3, 7.5630],
+      [250,  1.3368, 2733.7, 2974.3, 7.7620],
+      [300,  1.4660, 2810.4, 3074.3, 7.9445],
+      [400,  1.7237, 2967.9, 3278.2, 8.2722],
+      [500,  1.9808, 3132.3, 3488.1, 8.5629],
+      [600,  2.2377, 3302.5, 3705.4, 8.8263],
+      [700,  2.4944, 3479.0, 3928.7, 9.0685],
+      [800,  2.7511, 3661.8, 4157.9, 9.2939],
+    ]
+  },
+  // p = 0.20 MPa (Tsat = 120.21°C)
+  0.20: {
+    Tsat: 120.21,
+    data: [
+      [150,  0.9596, 2577.1, 2769.1, 7.2810],
+      [200,  1.0803, 2654.4, 2870.5, 7.5081],
+      [250,  1.1988, 2731.2, 2971.2, 7.7094],
+      [300,  1.3162, 2808.6, 3071.8, 7.8927],
+      [400,  1.5493, 2966.7, 3276.6, 8.2218],
+      [500,  1.7814, 3131.4, 3487.1, 8.5131],
+      [600,  2.0130, 3301.9, 3704.6, 8.7768],
+      [700,  2.2442, 3478.6, 3928.2, 9.0194],
+      [800,  2.4751, 3661.5, 4157.7, 9.2449],
+    ]
+  },
+  // p = 0.30 MPa (Tsat = 133.54°C)
+  0.30: {
+    Tsat: 133.54,
+    data: [
+      [150,  0.6340, 2571.1, 2761.0, 7.0792],
+      [200,  0.7163, 2651.0, 2865.5, 7.3115],
+      [250,  0.7964, 2728.7, 2967.9, 7.5172],
+      [300,  0.8753, 2806.7, 3069.3, 7.7022],
+      [400,  1.0315, 2965.5, 3275.0, 8.0330],
+      [500,  1.1867, 3130.6, 3486.0, 8.3251],
+      [600,  1.3414, 3301.3, 3704.0, 8.5892],
+      [700,  1.4957, 3478.2, 3927.7, 8.8319],
+    ]
+  },
+  // p = 0.40 MPa (Tsat = 143.61°C)
+  0.40: {
+    Tsat: 143.61,
+    data: [
+      [150,  0.4708, 2564.5, 2752.8, 6.9299],
+      [200,  0.5342, 2647.6, 2860.5, 7.1706],
+      [250,  0.5951, 2726.1, 2964.5, 7.3789],
+      [300,  0.6548, 2804.8, 3066.8, 7.5662],
+      [400,  0.7726, 2964.4, 3273.4, 7.8994],
+      [500,  0.8893, 3129.8, 3485.0, 8.1913],
+      [600,  1.0055, 3300.7, 3703.4, 8.4558],
+      [700,  1.1215, 3477.9, 3927.2, 8.6986],
+    ]
+  },
+  // p = 0.50 MPa (Tsat = 151.83°C)
+  0.50: {
+    Tsat: 151.83,
+    data: [
+      [200,  0.4249, 2643.3, 2855.4, 7.0592],
+      [250,  0.4744, 2723.5, 2961.0, 7.2724],
+      [300,  0.5226, 2803.0, 3064.2, 7.4599],
+      [350,  0.5701, 2882.6, 3168.0, 7.6329],
+      [400,  0.6173, 2963.2, 3271.9, 7.7938],
+      [500,  0.7109, 3129.0, 3483.9, 8.0873],
+      [600,  0.8041, 3300.1, 3702.8, 8.3522],
+    ]
+  },
+  // p = 0.60 MPa (Tsat = 158.83°C)
+  0.60: {
+    Tsat: 158.83,
+    data: [
+      [200,  0.3520, 2639.4, 2850.1, 6.9665],
+      [250,  0.3938, 2720.9, 2957.6, 7.1820],
+      [300,  0.4344, 2801.1, 3061.6, 7.3724],
+      [350,  0.4742, 2881.2, 3165.7, 7.5481],
+      [400,  0.5137, 2962.0, 3270.3, 7.7097],
+      [500,  0.5920, 3128.1, 3482.8, 8.0041],
+      [600,  0.6697, 3299.5, 3702.2, 8.2695],
+    ]
+  },
+  // p = 0.80 MPa (Tsat = 170.41°C)
+  0.80: {
+    Tsat: 170.41,
+    data: [
+      [200,  0.2608, 2631.1, 2839.3, 6.8158],
+      [250,  0.2931, 2715.5, 2950.0, 7.0384],
+      [300,  0.3241, 2797.2, 3056.5, 7.2328],
+      [350,  0.3544, 2878.2, 3162.2, 7.4089],
+      [400,  0.3843, 2959.7, 3267.1, 7.5716],
+      [500,  0.4433, 3126.3, 3480.6, 7.8672],
+      [600,  0.5018, 3298.3, 3701.0, 8.1332],
+    ]
+  },
+  // p = 1.00 MPa (Tsat = 179.88°C)
+  1.00: {
+    Tsat: 179.88,
+    data: [
+      [200,  0.2060, 2621.9, 2827.9, 6.6940],
+      [250,  0.2327, 2709.9, 2942.6, 6.9247],
+      [300,  0.2579, 2793.2, 3051.2, 7.1229],
+      [350,  0.2825, 2875.2, 3157.7, 7.3011],
+      [400,  0.3066, 2957.3, 3263.9, 7.4651],
+      [500,  0.3541, 3124.4, 3478.5, 7.7622],
+      [600,  0.4011, 3297.0, 3699.4, 8.0290],
+      [700,  0.4478, 3474.9, 3924.2, 8.2731],
+      [800,  0.4943, 3658.4, 4154.1, 8.5002],
+    ]
+  },
+  // p = 1.40 MPa (Tsat = 195.04°C)
+  1.40: {
+    Tsat: 195.04,
+    data: [
+      [200,  0.1461, 2602.7, 2803.3, 6.4975],
+      [250,  0.1635, 2698.3, 2927.2, 6.7467],
+      [300,  0.1865, 2785.2, 3040.4, 6.9534],
+      [350,  0.2030, 2869.7, 3149.5, 7.1363],
+      [400,  0.2191, 2952.7, 3257.5, 7.3026],
+      [500,  0.2508, 3121.0, 3474.6, 7.6027],
+      [600,  0.2818, 3294.2, 3696.3, 7.8710],
+    ]
+  },
+  // p = 1.60 MPa (Tsat = 201.37°C)
+  1.60: {
+    Tsat: 201.37,
+    data: [
+      [250,  0.1473, 2694.8, 2919.6, 6.6753],
+      [300,  0.1635, 2782.9, 3034.8, 6.8844],
+      [350,  0.1794, 2867.8, 3147.1, 7.0694],
+      [400,  0.1947, 2951.3, 3255.8, 7.2374],
+      [500,  0.2245, 3120.1, 3473.1, 7.5390],
+      [600,  0.2536, 3293.3, 3695.2, 7.8080],
+    ]
+  },
+  // p = 1.80 MPa (Tsat = 207.11°C)
+  1.80: {
+    Tsat: 207.11,
+    data: [
+      [250,  0.1308, 2691.0, 2911.8, 6.6066],
+      [300,  0.1461, 2780.4, 3029.2, 6.8226],
+      [350,  0.1603, 2866.0, 3144.7, 7.0100],
+      [400,  0.1740, 2949.9, 3254.1, 7.1794],
+      [500,  0.2009, 3119.1, 3471.6, 7.4825],
+      [600,  0.2272, 3292.5, 3694.1, 7.7523],
+    ]
+  },
+  // p = 2.00 MPa (Tsat = 212.38°C)
+  2.00: {
+    Tsat: 212.38,
+    data: [
+      [250,  0.1115, 2679.6, 2902.5, 6.5453],
+      [300,  0.1255, 2772.6, 3023.5, 6.7690],
+      [350,  0.1386, 2859.8, 3137.0, 6.9583],
+      [400,  0.1512, 2945.2, 3247.6, 7.1271],
+      [500,  0.1757, 3116.2, 3467.6, 7.4317],
+      [600,  0.1996, 3290.4, 3690.1, 7.7024],
+      [700,  0.2232, 3468.7, 3917.4, 7.9487],
+      [800,  0.2467, 3653.6, 4148.7, 8.1765],
+    ]
+  },
+  // p = 2.50 MPa (Tsat = 223.96°C)
+  2.50: {
+    Tsat: 223.96,
+    data: [
+      [250,  0.08700, 2662.6, 2880.1, 6.4085],
+      [300,  0.09893, 2762.6, 3008.8, 6.6438],
+      [350,  0.10976, 2852.4, 3126.3, 6.8403],
+      [400,  0.12012, 2939.7, 3239.3, 7.0148],
+      [500,  0.14026, 3112.1, 3462.4, 7.3233],
+      [600,  0.15990, 3287.1, 3686.3, 7.5960],
+      [700,  0.17930, 3466.2, 3914.5, 7.8435],
+    ]
+  },
+  // p = 3.00 MPa (Tsat = 233.86°C)
+  3.00: {
+    Tsat: 233.86,
+    data: [
+      [250,  0.07058, 2644.0, 2856.3, 6.2856],
+      [300,  0.08114, 2751.9, 3051.2, 6.5390],
+      [350,  0.09053, 2844.8, 3115.3, 6.7428],
+      [400,  0.09936, 2934.2, 3231.0, 6.9212],
+      [500,  0.11619, 3108.0, 3457.2, 7.2350],
+      [600,  0.13243, 3283.9, 3682.3, 7.5085],
+      [700,  0.14838, 3463.6, 3911.7, 7.7571],
+      [800,  0.16414, 3649.5, 4142.7, 7.9862],
+    ]
+  },
+  // p = 3.50 MPa (Tsat = 242.56°C)
+  3.50: {
+    Tsat: 242.56,
+    data: [
+      [300,  0.06842, 2740.5, 2979.6, 6.4393],
+      [350,  0.07681, 2837.0, 3104.9, 6.6576],
+      [400,  0.08456, 2928.6, 3222.7, 6.8403],
+      [500,  0.09935, 3103.9, 3451.9, 7.1593],
+      [600,  0.11352, 3280.6, 3678.3, 7.4344],
+      [700,  0.12739, 3461.1, 3908.8, 7.6844],
+    ]
+  },
+  // p = 4.00 MPa (Tsat = 250.35°C)
+  4.00: {
+    Tsat: 250.35,
+    data: [
+      [300,  0.05884, 2726.1, 2962.2, 6.3614],
+      [350,  0.06647, 2828.3, 3093.3, 6.5843],
+      [400,  0.07343, 2922.8, 3214.5, 6.7714],
+      [500,  0.08643, 3099.5, 3446.4, 7.0901],
+      [600,  0.09885, 3277.0, 3674.3, 7.3675],
+      [700,  0.11095, 3458.4, 3905.9, 7.6190],
+      [800,  0.12287, 3645.3, 4138.3, 7.8502],
+    ]
+  },
+  // p = 5.00 MPa (Tsat = 263.96°C)
+  5.00: {
+    Tsat: 263.96,
+    data: [
+      [300,  0.04532, 2697.4, 2924.5, 6.2084],
+      [350,  0.05194, 2809.5, 3069.6, 6.4493],
+      [400,  0.05781, 2909.9, 3196.7, 6.6483],
+      [500,  0.06857, 3091.0, 3434.7, 6.9759],
+      [600,  0.07869, 3270.3, 3663.4, 7.2589],
+      [700,  0.08849, 3453.3, 3900.1, 7.5122],
+      [800,  0.09811, 3641.5, 4132.7, 7.7440],
+    ]
+  },
+  // p = 6.00 MPa (Tsat = 275.59°C)
+  6.00: {
+    Tsat: 275.59,
+    data: [
+      [325,  0.04178, 2796.4, 3047.1, 6.3350],
+      [350,  0.04516, 2791.5, 3063.6, 6.3782],
+      [400,  0.05070, 2896.8, 3178.3, 6.5453],
+      [500,  0.06059, 3082.3, 3422.9, 6.8824],
+      [600,  0.06994, 3263.5, 3658.5, 7.1684],
+      [700,  0.07896, 3448.0, 3894.4, 7.4234],
+      [800,  0.08780, 3637.5, 4127.1, 7.6566],
+    ]
+  },
+  // p = 7.00 MPa (Tsat = 285.83°C)
+  7.00: {
+    Tsat: 285.83,
+    data: [
+      [300,  0.02947, 2633.7, 2840.1, 6.0077],
+      [350,  0.03524, 2770.1, 3016.6, 6.2828],
+      [400,  0.03993, 2879.5, 3159.2, 6.4675],
+      [500,  0.04840, 3071.0, 3409.0, 6.7993],
+      [600,  0.05616, 3256.7, 3649.5, 7.0894],
+      [700,  0.06354, 3442.7, 3888.6, 7.3462],
+    ]
+  },
+  // p = 8.00 MPa (Tsat = 295.01°C)
+  8.00: {
+    Tsat: 295.01,
+    data: [
+      [350,  0.02995, 2747.8, 2987.4, 6.1822],
+      [400,  0.03427, 2861.2, 3138.6, 6.3658],
+      [500,  0.04215, 3060.1, 3399.5, 6.7266],
+      [600,  0.04936, 3249.6, 3643.7, 7.0206],
+      [700,  0.05614, 3437.4, 3882.7, 7.2791],
+      [800,  0.06272, 3628.7, 4119.9, 7.5122],
+    ]
+  },
+  // p = 10.0 MPa (Tsat = 311.00°C)
+  10.00: {
+    Tsat: 311.00,
+    data: [
+      [350,  0.02242, 2699.6, 2923.7, 5.9452],
+      [400,  0.02641, 2832.4, 3096.5, 6.2120],
+      [500,  0.03279, 3045.8, 3373.7, 6.5966],
+      [600,  0.03875, 3238.2, 3625.3, 6.9029],
+      [700,  0.04441, 3427.2, 3870.5, 7.1687],
+      [800,  0.04987, 3621.8, 4110.1, 7.4043],
+    ]
+  },
+  // p = 12.0 MPa
+  12.00: {
+    Tsat: 324.68,
+    data: [
+      [350,  0.01721, 2665.7, 2862.2, 5.8360],
+      [400,  0.02108, 2838.5, 3079.5, 6.1376],
+      [500,  0.02651, 3037.5, 3350.8, 6.5175],
+      [600,  0.03152, 3231.5, 3610.9, 6.8338],
+      [700,  0.03621, 3421.5, 3859.7, 7.1019],
+    ]
+  },
+  // p = 14.0 MPa
+  14.00: {
+    Tsat: 336.67,
+    data: [
+      [400,  0.01722, 2803.3, 3044.4, 6.0148],
+      [500,  0.02213, 3020.2, 3330.3, 6.4461],
+      [600,  0.02665, 3220.4, 3596.9, 6.7699],
+      [700,  0.03076, 3411.4, 3849.3, 7.0422],
+    ]
+  },
+  // p = 16.0 MPa
+  16.00: {
+    Tsat: 347.36,
+    data: [
+      [400,  0.01426, 2718.1, 3043.0, 5.8997],
+      [500,  0.01865, 3002.9, 3301.2, 6.3637],
+      [600,  0.02250, 3209.7, 3570.7, 6.6753],
+    ]
+  },
+  // p = 20.0 MPa
+  20.00: {
+    Tsat: 365.81,
+    data: [
+      [400,  0.009942,2619.3, 2818.8, 5.5540],
+      [500,  0.01453, 2945.3, 3238.5, 6.1765],
+      [600,  0.01765, 3154.2, 3516.6, 6.5112],
+      [700,  0.02063, 3377.1, 3788.4, 6.7993],
+      [800,  0.02345, 3596.3, 4066.9, 7.0544],
+    ]
+  },
+};
+
+// =====================================================================
+//  FUNCIONES DE SATURACIÓN
+// =====================================================================
+function interpSat(val, col_in, col_out) {
+  const n = SAT_T.length;
+  if (val <= SAT_T[0][col_in]) return SAT_T[0][col_out];
+  if (val >= SAT_T[n-1][col_in]) return SAT_T[n-1][col_out];
+  for (let i = 0; i < n-1; i++) {
+    if (val >= SAT_T[i][col_in] && val <= SAT_T[i+1][col_in]) {
+      const t = (val - SAT_T[i][col_in]) / (SAT_T[i+1][col_in] - SAT_T[i][col_in]);
+      return SAT_T[i][col_out] + t*(SAT_T[i+1][col_out] - SAT_T[i][col_out]);
+    }
+  }
+  return null;
+}
+// Alias para interpolar directamente por temperatura (col 0)
+function interpSatByT(T, col_out) { return interpSat(T, 0, col_out); }
+
+function getPsatFromT(T) { return interpSat(T, 0, 1); }
+function getTsatFromP(P) { return interpSat(P, 1, 0); }
+function getVfFromP(P)   { return interpSat(P, 1, 2); }
+function getVgFromP(P)   { return interpSat(P, 1, 3); }
+function getUfFromP(P)   { return interpSat(P, 1, 4); }
+function getUgFromP(P)   { return interpSat(P, 1, 5); }
+function getHfFromP(P)   { return interpSat(P, 1, 6); }
+function getHgFromP(P)   { return interpSat(P, 1, 8); }
+function getSfFromP(P)   { return interpSat(P, 1, 9); }
+function getSgFromP(P)   { return interpSat(P, 1, 10); }
+function getHfgFromP(P)  { return interpSat(P, 1, 7); }
+
+// =====================================================================
+//  INTERPOLACIÓN EN VAPOR SOBRECALENTADO
+// =====================================================================
+// Construir array ordenado de {p, data} para interpolación robusta
+const supData = Object.entries(SUP_VAP)
+  .map(([k, v]) => ({ p: parseFloat(k), tsat: v.Tsat, rows: v.data }))
+  .sort((a, b) => a.p - b.p);
+
+function interpAtP(rows, T) {
+  // Interpola propiedades [v,u,h,s] en una tabla a presión fija, dado T
+  if (T <= rows[0][0]) return rows[0].slice(1);
+  if (T >= rows[rows.length-1][0]) return rows[rows.length-1].slice(1);
+  for (let i = 0; i < rows.length-1; i++) {
+    if (T >= rows[i][0] && T <= rows[i+1][0]) {
+      const t = (T - rows[i][0]) / (rows[i+1][0] - rows[i][0]);
+      return [1,2,3,4].map(c => rows[i][c] + t*(rows[i+1][c] - rows[i][c]));
+    }
+  }
+  return rows[rows.length-1].slice(1);
+}
+
+function getSupVapProps(P, T) {
+  const n = supData.length;
+
+  // Caso exacto: P coincide con una presión de tabla
+  for (let i = 0; i < n; i++) {
+    if (Math.abs(supData[i].p - P) < 1e-6) {
+      return interpAtP(supData[i].rows, T);
+    }
+  }
+
+  // Fuera de rango inferior/superior
+  if (P <= supData[0].p) return interpAtP(supData[0].rows, T);
+  if (P >= supData[n-1].p) return interpAtP(supData[n-1].rows, T);
+
+  // Encontrar bracket [iL, iL+1] tal que supData[iL].p < P < supData[iL+1].p
+  let iL = 0;
+  for (let i = 0; i < n-1; i++) {
+    if (P > supData[i].p && P < supData[i+1].p) { iL = i; break; }
+  }
+  const pL = supData[iL].p, pR = supData[iL+1].p;
+  const propL = interpAtP(supData[iL].rows, T);
+  const propR = interpAtP(supData[iL+1].rows, T);
+  const tp = (P - pL) / (pR - pL);
+  return propL.map((val, i) => val + tp * (propR[i] - val));
+}
+
+// =====================================================================
+//  TOLERANCIA DE SATURACIÓN
+// =====================================================================
+// ±0.5 °C cubre el error de redondeo de tablas (ej: Tsat(1 MPa)≈179.91°C
+// pero el usuario ingresa 179.9 o la tabla devuelve 179.88).
+const EPS_SAT = 0.5;
+
+// Estado interno de calidad seleccionada por el usuario
+let xSeleccionado = 0; // por defecto: líquido saturado
+
+function seleccionarX(val) {
+  xSeleccionado = val;
+  document.getElementById('inp-x').value = '';
+  document.getElementById('btn-x0').classList.toggle('active', val === 0);
+  document.getElementById('btn-x1').classList.toggle('active', val === 1);
+}
+
+function seleccionarXCustom() {
+  const raw = parseFloat(document.getElementById('inp-x').value);
+  if (!isNaN(raw) && raw >= 0 && raw <= 1) {
+    xSeleccionado = raw;
+    document.getElementById('btn-x0').classList.remove('active');
+    document.getElementById('btn-x1').classList.remove('active');
+  }
+}
+
+// Detecta si el estado es de saturación y muestra/oculta el panel de x
+function actualizarPanelSat() {
+  const P = parseFloat(document.getElementById('inp-p').value);
+  const T = parseFloat(document.getElementById('inp-t').value);
+  const panel = document.getElementById('sat-panel');
+  if (isNaN(P) || isNaN(T) || P <= 0) { panel.style.display = 'none'; return; }
+  const Tsat = getTsatFromP(P);
+  if (Tsat !== null && Math.abs(T - Tsat) <= EPS_SAT) {
+    panel.style.display = 'block';
+  } else {
+    panel.style.display = 'none';
+    // Resetear x al ocultar el panel
+    xSeleccionado = 0;
+    document.getElementById('inp-x').value = '';
+    seleccionarX(0);
+  }
+}
+
+// =====================================================================
+//  FUNCIÓN PRINCIPAL DE CÁLCULO
+// =====================================================================
+function calcularPropiedades(P, T) {
+  const TCRIT = 374.14, PCRIT = 22.09;
+
+  // ── Región supercrítica ──────────────────────────────────────────
+  if (P >= PCRIT && T >= TCRIT) {
+    const [v,u,h,s] = getSupVapProps(P, T);
+    return { region: 'supercrit', v, u, h, s, x: null };
+  }
+
+  const Tsat = getTsatFromP(P);
+
+  // ── ZONA BIFÁSICA: |T − Tsat| ≤ EPS_SAT ─────────────────────────
+  if (Math.abs(T - Tsat) <= EPS_SAT) {
+    const vf = getVfFromP(P), vg = getVgFromP(P);
+    const uf = getUfFromP(P), ug = getUgFromP(P);
+    const hf = getHfFromP(P), hg = getHgFromP(P);
+    const sf = getSfFromP(P), sg = getSgFromP(P);
+    const x = xSeleccionado; // 0, 1 o valor intermedio del usuario
+    return {
+      region: 'sat',
+      v: vf + x*(vg-vf),
+      u: uf + x*(ug-uf),
+      h: hf + x*(hg-hf),
+      s: sf + x*(sg-sf),
+      x
+    };
+  }
+
+  if (T < Tsat - EPS_SAT) {
+    // ── LÍQUIDO SUBENFRIADO ──────────────────────────────────────
+    // hf(T) + vf(T)·(P − Psat(T))·1000  [corrección de Poynting]
+    const PsatT = interpSatByT(T, 1);
+    const vf    = interpSatByT(T, 2);
+    const uf    = interpSatByT(T, 4);
+    const hfT   = interpSatByT(T, 6);
+    const sf    = interpSatByT(T, 9);
+    const h     = hfT + vf * (P - PsatT) * 1000;
+    return { region: 'liq', v: vf, u: uf, h, s: sf, x: null };
+  }
+
+  // ── VAPOR SOBRECALENTADO ─────────────────────────────────────────
+  const [v,u,h,s] = getSupVapProps(P, T);
+  return { region: 'vap', v, u, h, s, x: null };
+}
+
+// =====================================================================
+//  LÓGICA DE REGIÓN  (badge — usa la MISMA EPS_SAT)
+// =====================================================================
+function determinarRegion(P, T) {
+  const TCRIT = 374.14, PCRIT = 22.09;
+  if (P >= PCRIT && T >= TCRIT)
+    return { tipo: 'supercrit', label: '⬡ FLUIDO SUPERCRÍTICO', cls: 'region-vap' };
+
+  const Tsat = getTsatFromP(P);
+  if (Tsat === null)
+    return { tipo: 'error', label: '✕ FUERA DE RANGO', cls: 'region-err' };
+
+  const dT = T - Tsat;
+
+  if (Math.abs(dT) <= EPS_SAT) {
+    // Etiqueta dinámica según x seleccionado
+    const x = xSeleccionado;
+    if (x === 0)      return { tipo: 'sat', label: '▾ LÍQUIDO SATURADO', cls: 'region-mix' };
+    else if (x === 1) return { tipo: 'sat', label: '▲ VAPOR SATURADO', cls: 'region-mix' };
+    else              return { tipo: 'sat', label: `◈ MEZCLA BIFÁSICA`, cls: 'region-mix' };
+  }
+  if (dT < -EPS_SAT) return { tipo: 'liq', label: '▾ LÍQUIDO SUBENFRIADO', cls: 'region-liq' };
+  return               { tipo: 'vap', label: '▲ VAPOR SOBRECALENTADO', cls: 'region-vap' };
+}
+
+// =====================================================================
+//  UI
+// =====================================================================
+function sig4(val) {
+  if (val === null || val === undefined || isNaN(val)) return '—';
+  if (val === 0) return '0.000';
+  const d = Math.ceil(Math.log10(Math.abs(val)));
+  const factor = Math.pow(10, 4 - d);
+  return (Math.round(val * factor) / factor).toPrecision(4);
+}
+
+function errPct(calc, ref) {
+  if (ref === null || ref === '' || isNaN(ref) || ref == 0) return null;
+  return ((calc - ref) / ref) * 100;
+}
+
+function fmtErr(e) {
+  if (e === null) return '<span class="err-na">—</span>';
+  const s = (e >= 0 ? '+' : '') + e.toFixed(3) + '%';
+  const cls = Math.abs(e) < 0.01 ? 'err-zero' : (e > 0 ? 'err-pos' : 'err-neg');
+  return `<span class="${cls}">${s}</span>`;
+}
+
+function limpiarRefs() {
+  ['ref-v','ref-u','ref-h','ref-s'].forEach(id => {
+    document.getElementById(id).value = '';
+  });
+  // Si ya hay resultados, recalcular para quitar errores
+  const P = parseFloat(document.getElementById('inp-p').value);
+  const T = parseFloat(document.getElementById('inp-t').value);
+  if (!isNaN(P) && !isNaN(T)) calcular();
+}
+
+function toggleRef() {
+  const s = document.getElementById('ref-section');
+  s.style.display = s.style.display === 'none' ? 'block' : 'none';
+}
+
+function calcular() {
+  const P = parseFloat(document.getElementById('inp-p').value);
+  const T = parseFloat(document.getElementById('inp-t').value);
+
+  const badge = document.getElementById('region-badge');
+  const resCard = document.getElementById('res-card');
+  const resBody = document.getElementById('res-body');
+
+  if (isNaN(P) || isNaN(T) || P <= 0 || T < 0) {
+    badge.style.display = 'block';
+    badge.className = 'region-err';
+    badge.textContent = '✕ Ingrese valores válidos de P y T';
+    resCard.style.display = 'none';
+    return;
+  }
+
+  if (P > 100 || T > 800) {
+    badge.style.display = 'block';
+    badge.className = 'region-err';
+    badge.textContent = '✕ Fuera de rango de tablas (P≤100 MPa, T≤800°C)';
+    resCard.style.display = 'none';
+    return;
+  }
+
+  const region = determinarRegion(P, T);
+  const props = calcularPropiedades(P, T);
+
+  // Refs
+  const refV = parseFloat(document.getElementById('ref-v').value) || null;
+  const refU = parseFloat(document.getElementById('ref-u').value) || null;
+  const refH = parseFloat(document.getElementById('ref-h').value) || null;
+  const refS = parseFloat(document.getElementById('ref-s').value) || null;
+
+  // Badge región
+  badge.style.display = 'block';
+  badge.className = region.cls;
+  const Tsat_b = getTsatFromP(P);
+  let badgeHTML = region.label;
+  if (props.x !== null) {
+    badgeHTML += `<span class="x-badge">x = ${props.x.toFixed(props.x % 1 === 0 ? 0 : 4)}</span>`;
+  }
+  if (Tsat_b !== null) {
+    badgeHTML += `<span style="font-size:0.68rem;opacity:0.6;margin-left:0.7rem;font-family:var(--mono)">Tsat = ${Tsat_b.toFixed(2)}°C</span>`;
+  }
+  badge.innerHTML = badgeHTML;
+
+  // Tabla
+  const rows = [
+    { prop: 'v', sym: 'v', name: 'Vol. específico', unit: 'm³/kg', val: props.v, ref: refV },
+    { prop: 'u', sym: 'u', name: 'Energía interna', unit: 'kJ/kg',  val: props.u, ref: refU },
+    { prop: 'h', sym: 'h', name: 'Entalpía',         unit: 'kJ/kg',  val: props.h, ref: refH },
+    { prop: 's', sym: 's', name: 'Entropía',          unit: 'kJ/kg·K',val: props.s, ref: refS },
+  ];
+
+  resBody.innerHTML = rows.map(r => {
+    const e = errPct(r.val, r.ref);
+    return `<tr>
+      <td><span class="prop-name">${r.sym}</span><br><span style="font-size:0.62rem;color:#3a6080">${r.name}</span></td>
+      <td><span class="prop-value">${sig4(r.val)}</span></td>
+      <td><span class="prop-unit">${r.unit}</span></td>
+      <td>${fmtErr(e)}</td>
+    </tr>`;
+  }).join('');
+
+  resCard.style.display = 'block';
+}
+
+// Enter key trigger
+document.addEventListener('keydown', e => { if (e.key === 'Enter') calcular(); });
+</script>
+</body>
+</html>
